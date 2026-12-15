@@ -1,0 +1,34 @@
+const { chromium } = require('/workspace/game-dev/dad-runner/tools/node_modules/playwright-core');
+(async () => {
+  const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+  const page = await browser.newPage({ viewport: { width: 1024, height: 768 } });
+  const errs = [], bad = [];
+  page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errs.push(m.type() + ': ' + m.text()); });
+  page.on('pageerror', e => errs.push('pageerror: ' + e.message));
+  page.on('response', r => { if (r.status() >= 400) bad.push(r.status() + ' ' + r.url()); });
+  await page.goto('http://127.0.0.1:8766/dino-reading/');
+  await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForTimeout(600);
+  await page.screenshot({ path: '../shots/01-title.png' });
+  await page.click('#btn-play'); await page.waitForTimeout(400);
+  await page.screenshot({ path: '../shots/02-map.png', fullPage: true });
+  await page.click('.map-node[data-i="0"]'); await page.waitForTimeout(500);
+  await page.screenshot({ path: '../shots/03-teach-sound.png' });
+  for (let i = 0; i < 4; i++) { if (await page.$('#teach-next')) { await page.click('#teach-next'); await page.waitForTimeout(200);} }
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: '../shots/04-letter-sound.png' });
+  await page.evaluate(() => { const s = DR.app.getSave(); s.unlocked = 8; s.settings.style = 'classic'; localStorage.setItem('dinoReadingSave.v1', JSON.stringify(s)); });
+  await page.reload(); await page.click('#btn-play'); await page.waitForTimeout(300);
+  await page.click('.map-node[data-i="5"]'); await page.waitForTimeout(500);
+  await page.screenshot({ path: '../shots/05-cvc-blend.png' });
+  await page.click('#btn-home'); await page.click('.map-node[data-i="6"]'); await page.waitForTimeout(500);
+  await page.screenshot({ path: '../shots/06-cvc-build.png' });
+  await page.click('#btn-home'); await page.click('.map-node[data-i="8"]'); await page.waitForTimeout(500);
+  await page.screenshot({ path: '../shots/07-sight.png' });
+  await page.evaluate(() => { const s = DR.app.getSave(); s.belts = ['white','yellow','orange']; s.points = 120; localStorage.setItem('dinoReadingSave.v1', JSON.stringify(s)); });
+  await page.reload(); await page.click('#btn-dex'); await page.waitForTimeout(400);
+  await page.screenshot({ path: '../shots/08-dex.png', fullPage: true });
+  console.log('style', await page.evaluate(() => document.body.className));
+  console.log('bad', bad.join(',') || 'none');
+  console.log(errs.join('\n') || 'no console errors');
+  await browser.close();
+})();
