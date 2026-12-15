@@ -21,42 +21,20 @@ jobs:
       - name: Assemble site and restore binary files
         run: |
           mkdir -p _site
-          for p in $(ls -A | grep -vE '^(_site|\.git|\.github|assets-b64)
+          for p in .* *; do
+            case "$p" in .|..|_site|.git|.github|assets-b64) continue ;; esac
+            cp -r "$p" _site/
+          done
           # Binary files (mp3, ttf, png, wav) are stored base64-encoded in assets-b64/,
           # named <dir>__<file>.b64. Decode them back to their real paths.
-          for f in assets-b64/*.b64; do
-            name="$(basename "$f" .b64)"
-            dest="_site/$(echo "$name" | sed 's#__#/#g')"
-            mkdir -p "$(dirname "$dest")"
-            base64 -d "$f" > "$dest"
-          done
-          touch _site/.nojekyll
-          find _site -type f | wc -l
-      - uses: actions/configure-pages@v5
-        with:
-          enablement: true
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
-
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
-); do cp -r "$p" _site/; done
-          # Binary files (mp3, ttf, png, wav) are stored base64-encoded in assets-b64/,
-          # named <dir>__<file>.b64. Decode them back to their real paths.
-          for f in assets-b64/*.b64; do
-            name="$(basename "$f" .b64)"
-            dest="_site/$(echo "$name" | sed 's#__#/#g')"
-            mkdir -p "$(dirname "$dest")"
-            base64 -d "$f" > "$dest"
-          done
+          if [ -d assets-b64 ]; then
+            for f in assets-b64/*.b64; do
+              name="$(basename "$f" .b64)"
+              dest="_site/$(echo "$name" | sed 's#__#/#g')"
+              mkdir -p "$(dirname "$dest")"
+              base64 -d "$f" > "$dest"
+            done
+          fi
           touch _site/.nojekyll
           find _site -type f | wc -l
       - uses: actions/configure-pages@v5
